@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>JARVIS - Voice Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        .bg-animation {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 255, 255, 0.1), transparent);
+            animation: float 20s infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 20px 0;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .logo {
+            font-size: 48px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #00d4ff, #7b2f9d);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+        }
+
+        .subtitle {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-top: 5px;
+            letter-spacing: 2px;
+        }
+
+        /* Status Indicator */
+        .status-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            animation: fadeInUp 0.8s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .mic-button {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 20px;
+            background: linear-gradient(135deg, #00d4ff, #7b2f9d);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.4);
+            position: relative;
+        }
+
+        .mic-button:active {
+            transform: scale(0.95);
+        }
+
+        .mic-button.listening {
+            animation: pulse 1.5s infinite;
+            box-shadow: 0 0 50px rgba(0, 212, 255, 0.8);
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 30px rgba(0, 212, 255, 0.4);
+            }
+            50% {
+                transform: scale(1.05);
+                box-shadow: 0 0 60px rgba(0, 212, 255, 0.8);
+            }
+        }
+
+        .mic-icon {
+            font-size: 48px;
+        }
+
+        .status-text {
+            font-size: 18px;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .status-subtext {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        /* Response Area */
+        .response-area {
+            flex: 1;
+            margin: 20px 0;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .section-title {
+            font-size: 14px;
+            opacity: 0.7;
+            margin-bottom: 15px;
+            letter-spacing: 1px;
+        }
+
+        .transcript {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            min-height: 80px;
+        }
+
+        .transcript-text {
+            font-size: 16px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .transcript-label {
+            font-size: 10px;
+            opacity: 0.5;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .response {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(123, 47, 157, 0.1));
+            border-radius: 15px;
+            padding: 15px;
+            border-left: 3px solid #00d4ff;
+        }
+
+        .response-text {
+            font-size: 16px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        /* Quick Commands */
+        .quick-commands {
+            margin: 20px 0;
+        }
+
+        .commands-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .cmd-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 25px;
+            padding: 10px;
+            text-align: center;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #fff;
+        }
+
+        .cmd-btn:active {
+            background: rgba(0, 212, 255, 0.3);
+            transform: scale(0.95);
+        }
+
+        /* Voice Wave */
+        .wave-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .wave-container.active {
+            display: flex;
+        }
+
+        .wave {
+            width: 5px;
+            height: 30px;
+            background: linear-gradient(135deg, #00d4ff, #7b2f9d);
+            border-radius: 3px;
+            animation: wave 1s ease-in-out infinite;
+        }
+
+        @keyframes wave {
+            0%, 100% { height: 10px; }
+            50% { height: 40px; }
+        }
+
+        .wave:nth-child(2) { animation-delay: 0.1s; }
+        .wave:nth-child(3) { animation-delay: 0.2s; }
+        .wave:nth-child(4) { animation-delay: 0.3s; }
+        .wave:nth-child(5) { animation-delay: 0.4s; }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px 0;
+            font-size: 10px;
+            opacity: 0.5;
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .container {
+                padding: 15px;
+            }
+            .mic-button {
+                width: 100px;
+                height: 100px;
+            }
+            .mic-icon {
+                font-size: 40px;
+            }
+            .commands-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation" id="bgAnimation"></div>
+    <div class="container">
+        <div class="header">
+            <div class="logo">JARVIS</div>
+            <div class="subtitle">YOUR INTELLIGENT VOICE ASSISTANT</div>
+        </div>
+
+        <div class="status-card">
+            <div class="mic-button" id="micButton">
+                <div class="mic-icon">🎙️</div>
+            </div>
+            <div class="status-text" id="statusText">Tap to speak</div>
+            <div class="status-subtext" id="statusSubtext">Click the microphone to start</div>
+            <div class="wave-container" id="waveContainer">
+                <div class="wave"></div>
+                <div class="wave"></div>
+                <div class="wave"></div>
+                <div class="wave"></div>
+                <div class="wave"></div>
+            </div>
+        </div>
+
+        <div class="response-area">
+            <div class="section-title">COMMAND LOG</div>
+            <div class="transcript">
+                <div class="transcript-label">YOU SAID</div>
+                <div class="transcript-text" id="transcriptText">-</div>
+            </div>
+            <div class="response">
+                <div class="transcript-label">JARVIS RESPONDS</div>
+                <div class="response-text" id="responseText">Ready to serve you, sir. Tap the microphone to begin.</div>
+            </div>
+        </div>
+
+        <div class="quick-commands">
+            <div class="section-title">QUICK COMMANDS</div>
+            <div class="commands-grid">
+                <div class="cmd-btn" data-command="what time is it">🕐 What time is it?</div>
+                <div class="cmd-btn" data-command="tell me a joke">😄 Tell me a joke</div>
+                <div class="cmd-btn" data-command="what's the date today">📅 What's the date?</div>
+                <div class="cmd-btn" data-command="calculate 100 * 25">🧮 Calculate 100 * 25</div>
+                <div class="cmd-btn" data-command="hello jarvis">👋 Say hello</div>
+                <div class="cmd-btn" data-command="flip a coin">💰 Flip a coin</div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div>JARVIS v2.0 • Voice Assistant</div>
+            <div style="margin-top: 5px;">Supports voice commands & AI responses</div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const micButton = document.getElementById('micButton');
+        const statusText = document.getElementById('statusText');
+        const statusSubtext = document.getElementById('statusSubtext');
+        const transcriptText = document.getElementById('transcriptText');
+        const responseText = document.getElementById('responseText');
+        const waveContainer = document.getElementById('waveContainer');
+
+        // Speech Recognition Setup
+        let recognition = null;
+        let isListening = false;
+        let synth = window.speechSynthesis;
+        let currentUtterance = null;
+
+        // Check browser support
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        
+        if (!SpeechRecognition) {
+            statusText.textContent = 'Not Supported';
+            statusSubtext.textContent = 'Your browser does not support voice recognition';
+            micButton.style.opacity = '0.5';
+            micButton.style.cursor = 'not-allowed';
+            responseText.textContent = 'Error: Voice recognition not supported in this browser. Please use Chrome, Edge, or Safari.';
+        } else {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = () => {
+                isListening = true;
+                statusText.textContent = 'Listening...';
+                statusSubtext.textContent = 'Speak now';
+                micButton.classList.add('listening');
+                waveContainer.classList.add('active');
+                responseText.textContent = '...';
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                statusText.textContent = 'Tap to speak';
+                statusSubtext.textContent = 'Click the microphone to start';
+                micButton.classList.remove('listening');
+                waveContainer.classList.remove('active');
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Recognition error:', event.error);
+                isListening = false;
+                statusText.textContent = 'Tap to speak';
+                statusSubtext.textContent = `Error: ${event.error}`;
+                micButton.classList.remove('listening');
+                waveContainer.classList.remove('active');
+                responseText.textContent = `Sorry, I couldn't hear you. ${event.error === 'not-allowed' ? 'Please allow microphone access.' : 'Please try again.'}`;
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                transcriptText.textContent = `"${transcript}"`;
+                processCommand(transcript.toLowerCase());
+            };
+        }
+
+        // Process voice commands
+        function processCommand(command) {
+            responseText.textContent = 'Processing...';
+            
+            let response = '';
+            
+            // Time command
+            if (command.includes('what time is it') || command.includes('current time')) {
+                const now = new Date();
+                response = `The current time is ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+            }
+            // Date command
+            else if (command.includes('what\'s the date') || command.includes('current date') || command.includes('today\'s date')) {
+                const now = new Date();
+                response = `Today is ${now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}`;
+            }
+            // Joke command
+            else if (command.includes('tell me a joke') || command.includes('make me laugh')) {
+                const jokes = [
+                    "Why don't scientists trust atoms? Because they make up everything!",
+                    "What do you call a fake noodle? An impasta!",
+                    "Why did the scarecrow win an award? He was outstanding in his field!",
+                    "What do you call a bear with no teeth? A gummy bear!",
+                    "Why don't eggs tell jokes? They'd crack each other up!"
+                ];
+                response = jokes[Math.floor(Math.random() * jokes.length)];
+            }
+            // Calculator
+            else if (command.includes('calculate') || command.includes('what is') || command.match(/[\d\+\-\*\/]+/)) {
+                try {
+                    let expression = command.replace('calculate', '').replace('what is', '').replace('equals', '').replace('=', '').trim();
+                    // Simple arithmetic evaluation
+                    if (expression.match(/^[\d\s\+\-\*\/\.]+$/)) {
+                        const result = eval(expression);
+                        response = `${expression} equals ${result}`;
+                    } else {
+                        response = "I can only perform basic arithmetic calculations.";
+                    }
+                } catch (e) {
+                    response = "Sorry, I couldn't calculate that.";
+                }
+            }
+            // Greeting
+            else if (command.includes('hello') || command.includes('hi jarvis') || command.includes('hey jarvis')) {
+                const greetings = [
+                    "Hello sir, how may I assist you today?",
+                    "Greetings! Ready to serve.",
+                    "Hello! What can I do for you?",
+                    "Hi there! I'm at your service."
+                ];
+                response = greetings[Math.floor(Math.random() * greetings.length)];
+            }
+            // Flip coin
+            else if (command.includes('flip a coin') || command.includes('coin toss')) {
+                const result = Math.random() < 0.5 ? 'Heads' : 'Tails';
+                response = `I flipped a coin and got ${result}!`;
+            }
+            // Weather (simulated)
+            else if (command.includes('weather')) {
+                response = "I'm currently unable to fetch live weather data. Please check your local weather app for accurate forecasts.";
+            }
+            // Help
+            else if (command.includes('help') || command.includes('what can you do')) {
+                response = "I can tell you the time and date, tell jokes, perform basic calculations, flip a coin, and respond to greetings. Just say something like 'what time is it' or 'tell me a joke'!";
+            }
+            // Open website
+            else if (command.includes('open youtube')) {
+                response = "Opening YouTube for you, sir.";
+                window.open('https://www.youtube.com', '_blank');
+            }
+            else if (command.includes('open google')) {
+                response = "Opening Google search.";
+                window.open('https://www.google.com', '_blank');
+            }
+            // Search
+            else if (command.includes('search for')) {
+                const searchTerm = command.replace('search for', '').trim();
+                response = `Searching for ${searchTerm} on Google.`;
+                window.open(`https://www.google.com/search?q=${encodeURIComponent(searchTerm)}`, '_blank');
+            }
+            // Default AI-like response
+            else {
+                const defaultResponses = [
+                    `I heard you say "${command}". I'm still learning, but I'll do my best to assist you.`,
+                    `Interesting. "${command}" you say? I've noted that.`,
+                    `Thank you for your input. How else may I assist you today?`,
+                    `I understand you mentioned something about ${command.substring(0, 30)}. Is there anything specific you'd like me to help with?`
+                ];
+                response = defaultResponses[Math.floor(Math.random() * defaultResponses.length)];
+            }
+            
+            // Display and speak response
+            responseText.textContent = response;
+            speakResponse(response);
+        }
+
+        // Text to speech
+        function speakResponse(text) {
+            // Cancel any ongoing speech
+            if (currentUtterance) {
+                synth.cancel();
+            }
+            
+            // Create new utterance
+            currentUtterance = new SpeechSynthesisUtterance(text);
+            currentUtterance.lang = 'en-US';
+            currentUtterance.rate = 1.0;
+            currentUtterance.pitch = 1.0;
+            currentUtterance.volume = 1.0;
+            
+            // Get available voices and try to find a good one
+            window.speechSynthesis.onvoiceschanged = () => {
+                const voices = synth.getVoices();
+                const preferredVoice = voices.find(voice => voice.lang === 'en-US' && voice.name.includes('Google')) ||
+                                      voices.find(voice => voice.lang === 'en-US');
+                if (preferredVoice) {
+                    currentUtterance.voice = preferredVoice;
+                }
+                synth.speak(currentUtterance);
+            };
+            
+            // If voices are already loaded
+            if (synth.getVoices().length > 0) {
+                const voices = synth.getVoices();
+                const preferredVoice = voices.find(voice => voice.lang === 'en-US' && voice.name.includes('Google')) ||
+                                      voices.find(voice => voice.lang === 'en-US');
+                if (preferredVoice) {
+                    currentUtterance.voice = preferredVoice;
+                }
+                synth.speak(currentUtterance);
+            } else {
+                synth.speak(currentUtterance);
+            }
+        }
+
+        // Start/Stop listening
+        function toggleListening() {
+            if (!recognition) return;
+            
+            if (isListening) {
+                recognition.stop();
+            } else {
+                try {
+                    recognition.start();
+                } catch (e) {
+                    console.error('Failed to start recognition:', e);
+                    responseText.textContent = 'Please grant microphone permission and try again.';
+                }
+            }
+        }
+
+        // Quick command buttons
+        document.querySelectorAll('.cmd-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const command = btn.getAttribute('data-command');
+                transcriptText.textContent = `"${command}"`;
+                processCommand(command);
+            });
+        });
+
+        // Mic button click
+        micButton.addEventListener('click', toggleListening);
+
+        // Touch/click feedback for mobile
+        micButton.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            toggleListening();
+        });
+
+        // Animated background
+        function createBackgroundCircles() {
+            const bg = document.getElementById('bgAnimation');
+            for (let i = 0; i < 15; i++) {
+                const circle = document.createElement('div');
+                circle.className = 'circle';
+                const size = Math.random() * 100 + 50;
+                circle.style.width = `${size}px`;
+                circle.style.height = `${size}px`;
+                circle.style.left = `${Math.random() * 100}%`;
+                circle.style.top = `${Math.random() * 100}%`;
+                circle.style.animationDelay = `${Math.random() * 20}s`;
+                circle.style.animationDuration = `${Math.random() * 20 + 10}s`;
+                bg.appendChild(circle);
+            }
+        }
+        
+        createBackgroundCircles();
+
+        // Prevent accidental page zoom on double tap
+        document.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 1) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        // Check microphone permission on load
+        if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+            navigator.mediaDevices.enumerateDevices().then(devices => {
+                const hasMic = devices.some(device => device.kind === 'audioinput');
+                if (!hasMic) {
+                    statusSubtext.textContent = 'No microphone detected';
+                }
+            });
+        }
+
+        // Welcome message
+        setTimeout(() => {
+            speakResponse("Jarvis is ready. Tap the microphone to get started.");
+        }, 1000);
+    </script>
+</body>
+</html>
